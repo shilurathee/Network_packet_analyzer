@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 from scapy.all import ARP, ICMP, IP, TCP, UDP, Ether, wrpcap
 
-from alerts import build_alerts
+from alerts import build_alerts, save_alerts
 from mitre_mapping import MITRE_MAP, mitre_label
 from scapy_scan import process_pcap
 
@@ -35,6 +35,10 @@ def test_golden_capture(connections_db):
     assert len(df) == 1001
     con = connections_db(packet_rows(df))
     alerts = build_alerts(con, enrich=False)
+    save_alerts(con, alerts)
+    saved = con.execute("SELECT ipsrc, detection_type FROM alerts").fetchall()
+    assert len(saved) == len(alerts)
+    assert set(saved) == EXPECTED
     actual = set(zip(alerts["ipsrc"], alerts["detection_type"]))
     assert len(alerts) == 6
     assert actual == EXPECTED

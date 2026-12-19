@@ -38,7 +38,7 @@ def _severity(ratio):
 
 def _add_alert_metadata(con, alerts_df, cfg):
     """Add victim, observed times, stable ID and severity to a few alert rows."""
-    origin = con.execute("SELECT MIN(timestamp) FROM connections").fetchone()[0]
+    origin = con.execute("SELECT MIN(timestamp) FROM connections").fetchall()[0][0]
     records = []
     for _, row in alerts_df.iterrows():
         kind = row["detection_type"]
@@ -61,7 +61,7 @@ def _add_alert_metadata(con, alerts_df, cfg):
             window_start = float(origin) + int(bucket) * cfg.window_seconds
             sql += " AND timestamp >= ? AND timestamp < ?"
             params.extend([window_start, window_start + cfg.window_seconds])
-        first, last, victim = con.execute(sql, params).fetchone()
+        first, last, victim = con.execute(sql, params).fetchall()[0]
         if window_start is None:
             window_start = first
         identity = f"{kind}|{row['ipsrc']}|{victim}|{window_start}"
